@@ -1,0 +1,29 @@
+.interview-room { max-width: 980px; }
+.interview-room h1 { margin-bottom: 12px; }
+.interview-card { background: var(--surface); border: 1px solid var(--line); border-radius: var(--radius); padding: 22px; margin: 24px 0; }
+.interview-card h2 { font-size: 22px; margin-bottom: 14px; }
+.interview-card label { display: block; font-weight: 500; margin-bottom: 6px; }
+.interview-card select { margin-bottom: 14px; }
+.interview-room textarea { display: block; width: 100%; min-height: 190px; resize: vertical; padding: 12px; margin: 10px 0 14px; font: inherit; color: var(--ink); background: var(--bg); border: 1px solid var(--line-strong); border-radius: 6px; }
+.interview-session-head { margin-bottom: 14px; }
+.interview-session-head h2 { margin: 0; flex: 1 1 200px; }
+.interview-session-head [role='timer'] { font: 20px var(--font-mono); font-variant-numeric: tabular-nums; }
+.interview-brief, .interviewer-message { background: var(--accent-soft); border-radius: 6px; padding: 14px; }
+.interviewer-message { margin-bottom: 18px; }
+.interviewer-message p { margin: 6px 0 0; }
+.interview-scope { margin-bottom: 18px; }
+.interview-room summary { cursor: pointer; color: var(--accent); font-weight: 500; }
+.interview-room details[open] > summary { margin-bottom: 14px; }
+.interview-hint { border-left: 3px solid var(--accent); padding: 10px 14px; margin-top: 16px; }
+.interview-transcript { margin: 20px 0; }
+.interview-transcript > div { border-bottom: 1px solid var(--line); padding: 12px 0; white-space: pre-wrap; overflow-wrap: anywhere; }
+.interview-history { list-style: none; padding: 0; }
+.interview-history li { margin: 8px 0; }
+.interview-history button { text-align: left; width: 100%; }
+.interview-feedback { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 270px), 1fr)); gap: 16px; margin: 20px 0; }
+.interview-feedback article { padding: 16px; border: 1px solid var(--line); border-radius: 6px; }
+.interview-feedback h3 { font-size: 17px; margin-bottom: 6px; }
+.interview-feedback p { font-size: 14px; margin: 10px 0 0; color: var(--ink-2); }
+.interview-feedback blockquote { font-size: 14px; margin: 10px 0; padding-left: 10px; border-left: 2px solid var(--accent); overflow-wrap: anywhere; white-space: pre-wrap; }
+.interview-sources { margin: 24px 0; font-size: 14px; }
+@media (max-width: 560px) { .interview-card { padding: 14px; } }

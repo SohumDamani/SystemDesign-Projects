@@ -8,6 +8,7 @@ import { Home } from './pages/Home';
 import { Lesson } from './pages/Lesson';
 import { SignIn } from './pages/SignIn';
 import { Start } from './pages/Start';
+import { InterviewRoom } from './pages/InterviewRoom';
 
 const RateLimiterBuild = lazy(() => import('./pages/RateLimiterBuild').then(({ RateLimiterBuild }) => ({ default: RateLimiterBuild })));
 
@@ -79,6 +80,9 @@ function Sidebar({ open, onClose }: { open: boolean; onClose(): void }) {
         </span>
       </div>
       <div className="side-links">
+        <NavLink to="/interview" onClick={onClose}>
+          Interview Room
+        </NavLink>
         <NavLink to="/start" onClick={onClose}>
           Start here
         </NavLink>
@@ -147,7 +151,7 @@ export function App() {
     window.scrollTo(0, 0);
     // Pages that set their own title do so after this runs.
     if (pathname === '/signin') setMeta('Sign in');
-    else if (!/^\/(learn\/|glossary|start)|^\/$/.test(pathname) && pathname !== '/build/rate-limiter') setMeta('Page not found');
+    else if (!/^\/(learn\/|glossary|start)|^\/$/.test(pathname) && pathname !== '/build/rate-limiter' && pathname !== '/interview') setMeta('Page not found');
     // Moving focus to the new page tells screen readers it changed. Not on first load, so the page starts at the top.
     if (firstRender.current) firstRender.current = false;
     else document.getElementById('main')?.focus({ preventScroll: true });
@@ -188,6 +192,7 @@ export function App() {
       <main className="main" id="main" tabIndex={-1} inert={menu || undefined}>
         <Routes>
           <Route path="/" element={<Home />} />
+          <Route path="/interview" element={<InterviewRoom />} />
           <Route path="/learn/:id" element={<Lesson />} />
           <Route path="/build/rate-limiter" element={
             <Suspense fallback={<p className="page" role="status">Loading the challenge.</p>}>
