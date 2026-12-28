@@ -3,6 +3,8 @@ import { Link } from 'react-router-dom';
 import { useProgress } from '../core/progress';
 import { setMeta } from '../core/meta';
 import type { Topic } from '../core/types';
+import { VoiceAnswer } from '../ui/VoiceAnswer';
+import { AdaptivePractice } from '../ui/AdaptivePractice';
 import {
   INTERVIEW_DIMENSIONS, INTERVIEW_QUESTIONS, INTERVIEW_SOURCES, finishInterview,
   interviewFeedback, makeInterview, nextInterviewPrompt, readInterviews, type InterviewSession,
@@ -29,6 +31,9 @@ function Room({ storageKey }: { storageKey: string }) {
   const [saveError, setSaveError] = useState(false);
   const [loadError, setLoadError] = useState(false);
   const [showHint, setShowHint] = useState(false);
+  const [voiceActive, setVoiceActive] = useState(false);
+  const [mode, setMode] = useState<'adaptive' | 'mock'>(() => readInterviews(storageKey).active ? 'mock' : 'adaptive');
+  const [mockLevel, setMockLevel] = useState(1);
   const input = useRef<HTMLTextAreaElement>(null);
   const session = store.active;
   const currentId = session?.questionId ?? review?.questionId ?? questionId;
@@ -74,6 +79,7 @@ function Room({ storageKey }: { storageKey: string }) {
   }, [session?.id, session?.deadline]);
 
   function submit(skipped = false) {
+    if (voiceActive) return;
     if (!session || !next || !prompt) return;
     if (!skipped && !session.draft.trim()) return;
     const updated = {
@@ -90,6 +96,7 @@ function Room({ storageKey }: { storageKey: string }) {
   }
 
   function endSession() {
+    if (voiceActive) return;
     if (!session) return;
     if (!window.confirm('Finish this interview and open your feedback?')) return;
     // Keep a draft in the transcript when the candidate ends a round early.
@@ -106,12 +113,17 @@ function Room({ storageKey }: { storageKey: string }) {
         <p className="eyebrow">PRACTICE A DESIGN CONVERSATION</p>
         <h1>Interview Room</h1>
         <p className="lede">Explain your design, respond to follow-ups, and review what to work on next.</p>
-        <p className="small muted">Practice uses authored interviewer prompts and automatic coverage checks. Feedback quotes your answer and suggests review topics. Technical correctness needs your own review or a human interviewer.</p>
+        <p className="small muted">Adaptive practice checks scenario conclusions and adjusts one skill at a time. Full mock interviews let you rehearse a complete design conversation and review topic coverage.</p>
       </header>
+      <div className="seg" role="group" aria-label="Interview practice mode">
+        <button aria-pressed={mode === 'adaptive'} disabled={voiceActive || Boolean(session)} onClick={() => setMode('adaptive')}>Adaptive practice</button>
+        <button aria-pressed={mode === 'mock'} disabled={voiceActive} onClick={() => setMode('mock')}>Full mock interview</button>
+      </div>
+      {mode === 'adaptive' && <AdaptivePractice key={storageKey} storageKey={`${storageKey}:adaptive-v1`} />}
       {saveError && <p className="field-error" role="alert">Your browser could not save this session. Keep this page open or copy your answers before leaving.</p>}
       {loadError && <p role="alert">The lesson guidance could not load. <button onClick={() => location.reload()}>Reload</button></p>}
 
-      {!session && !review && (
+      {mode === 'mock' && !session && !review && (
         <>
           <section className="interview-card" aria-label="Set up interview">
             <h2>Choose a question</h2>
@@ -119,10 +131,13 @@ function Room({ storageKey }: { storageKey: string }) {
             <select id="interview-question" value={questionId} onChange={(event) => setQuestionId(event.target.value)}>
               {INTERVIEW_QUESTIONS.map((entry) => <option key={entry.id} value={entry.id}>{entry.title}</option>)}
             </select>
-            <p>Next round is level {Math.min(5, attempts + 1)} of 5. {attempts} completed {attempts === 1 ? 'attempt' : 'attempts'} on this question.</p>
-            <p>Start with a basic design. Later rounds add scale, failures, multiple regions, and migration constraints. After level 5, the constraints rotate. Complete an attempt with at least one answer to advance.</p>
+            <label htmlFor="mock-level">Mock interview difficulty</label>
+            <select id="mock-level" value={mockLevel} onChange={(event) => setMockLevel(Number(event.target.value))}>
+              {[1, 2, 3, 4, 5].map((level) => <option key={level} value={level}>Level {level}</option>)}
+            </select>
+            <p>{attempts} completed {attempts === 1 ? 'attempt' : 'attempts'} on this question. Choose a difficulty for this full rehearsal, or use Adaptive practice to adjust difficulty from checked scenario answers.</p>
             <button className="btn" disabled={!topic} onClick={() => {
-              setStore((current) => ({ ...current, active: makeInterview(questionId, attempts) }));
+              setStore((current) => ({ ...current, active: makeInterview(questionId, mockLevel - 1) }));
               setShowHint(false);
             }}>Start interview</button>
             <p className="muted small">Your draft, interview history, and difficulty are saved for this profile in this browser. The timer keeps counting while the tab is closed unless you pause it.</p>
@@ -143,7 +158,7 @@ function Room({ storageKey }: { storageKey: string }) {
         </>
       )}
 
-      {session && (
+      {mode === 'mock' && session && (
         <section className="interview-card" aria-label="Interview session">
           <div className="row interview-session-head">
             <h2>{question.title}</h2>
@@ -165,15 +180,24 @@ function Room({ storageKey }: { storageKey: string }) {
           <form onSubmit={(event) => { event.preventDefault(); submit(); }}>
             <label htmlFor="interview-answer">Your response</label>
             <p className="small muted" id="answer-help">Talk through your answer, then capture the reasoning here. Include your assumptions and why you chose each component.</p>
-            <textarea ref={input} id="interview-answer" aria-describedby="answer-help" rows={9} maxLength={15000} value={session.draft} onChange={(event) => {
+            <VoiceAnswer key={session.id} onActivityChange={setVoiceActive} onTranscript={(text) => {
+              setStore((current) => ({
+                ...current,
+                active: current.active && {
+                  ...current.active,
+                  draft: [current.active.draft, text].filter(Boolean).join(' ').slice(0, 15000),
+                },
+              }));
+            }} />
+            <textarea ref={input} id="interview-answer" disabled={voiceActive} aria-describedby="answer-help" rows={9} maxLength={15000} value={session.draft} onChange={(event) => {
               const draft = event.target.value;
               setStore((current) => ({ ...current, active: current.active && { ...current.active, draft } }));
             }} />
             <div className="row">
-              <button className="btn" type="submit" disabled={!session.draft.trim()}>Send response</button>
-              <button type="button" onClick={() => submit(true)}>I’m stuck, move on</button>
+              <button className="btn" type="submit" disabled={voiceActive || !session.draft.trim()}>Send response</button>
+              <button type="button" disabled={voiceActive} onClick={() => submit(true)}>I’m stuck, move on</button>
               <button type="button" onClick={() => setShowHint(!showHint)} aria-expanded={showHint}>Need a hint?</button>
-              <button type="button" onClick={endSession}>Finish and get feedback</button>
+              <button type="button" disabled={voiceActive} onClick={endSession}>Finish and get feedback</button>
             </div>
           </form>
           {showHint && <p className="interview-hint">{INTERVIEW_DIMENSIONS[round].hint}</p>}
@@ -183,7 +207,7 @@ function Room({ storageKey }: { storageKey: string }) {
         </section>
       )}
 
-      {review && (
+      {mode === 'mock' && review && (
         <section className="interview-card" aria-labelledby="feedback-title">
           <h2 id="feedback-title">Your interview feedback</h2>
           <p>{question.title} · Level {review.level} · {review.turns.filter((turn) => !turn.skipped).length} responses</p>
@@ -210,7 +234,7 @@ function Room({ storageKey }: { storageKey: string }) {
         </section>
       )}
       <details className="interview-sources"><summary>How this practice is structured</summary>
-        <p>Rounds cover clarification, estimation, design, tradeoffs, failure handling, and a wrap-up. The five difficulty steps are this site’s practice progression. Company interview formats vary.</p>
+        <p>Full mock rounds cover clarification, estimation, design, tradeoffs, failure handling, and a wrap-up. Adaptive practice uses authored, checked scenarios and a separate five-level progression for each skill. These exercise milestones are this site’s own practice rules. Company interview formats vary.</p>
         <ul>{INTERVIEW_SOURCES.map((source) => <li key={source.url}><a href={source.url} target="_blank" rel="noreferrer">{source.name}</a></li>)}</ul>
       </details>
     </div>

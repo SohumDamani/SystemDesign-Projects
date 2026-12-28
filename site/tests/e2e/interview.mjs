@@ -32,6 +32,7 @@ const base = 'http://127.0.0.1:' + server.address().port;
 try {
   await page.goto(base + '/#/interview');
   await page.getByRole('heading', { name: 'Interview Room', exact: true }).waitFor();
+  await page.getByRole('button', { name: 'Full mock interview', exact: true }).click();
   await page.getByLabel('System to design').selectOption('chat');
   await page.getByRole('button', { name: 'Start interview', exact: true }).click();
   await page.getByRole('timer').waitFor();
@@ -59,10 +60,11 @@ try {
   assert.equal(await page.locator('.interview-feedback article').count(), 6);
   assert.match(await page.locator('.interview-feedback').innerText(), /116 QPS/);
   await page.getByRole('button', { name: 'Practice again', exact: true }).click();
-  assert.match(await page.locator('.interview-card').first().innerText(), /level 2 of 5/);
+  assert.equal(await page.getByLabel('Mock interview difficulty').inputValue(), '1');
   await page.reload();
+  await page.getByRole('button', { name: 'Full mock interview', exact: true }).click();
   await page.getByLabel('System to design').selectOption('chat');
-  assert.match(await page.locator('.interview-card').first().innerText(), /level 2 of 5/);
+  await page.getByLabel('Mock interview difficulty').selectOption('2');
   await page.getByRole('button', { name: 'Start interview', exact: true }).click();
   await page.getByRole('timer').waitFor();
   const violations = (await new AxeBuilder({ page }).include('main').analyze()).violations
@@ -78,8 +80,9 @@ try {
   await page.getByLabel('Profile name').fill('Interview Test');
   await page.locator('form button[type=submit]').click();
   await page.goto(base + '/#/interview');
+  await page.getByRole('button', { name: 'Full mock interview', exact: true }).click();
   await page.getByLabel('System to design').selectOption('chat');
-  assert.match(await page.locator('.interview-card').first().innerText(), /level 1 of 5/);
+  assert.equal(await page.getByLabel('Mock interview difficulty').inputValue(), '1');
   assert.deepEqual(errors, []);
   console.log('PASS: saved drafts, adaptive follow-up, feedback, difficulty progression, empty completion, profile isolation, mobile layout, accessibility.');
 } finally {
